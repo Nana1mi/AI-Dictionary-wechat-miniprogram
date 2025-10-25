@@ -1,41 +1,44 @@
-# Dependencies
-node_modules/
-package-lock.json
+# 微信小程序
+miniprogram/logs/
+.DS_Store
+*.log
 
-# WePY
-dist/
-.wepycache/
+# 临时文件
+*.tmp
+*.temp
+~*
+
+# 依赖
+node_modules/
+
+# 云开发
+cloudfunctions/**/node_modules/
 
 # IDE
 .vscode/
 .idea/
 *.swp
 *.swo
-*~
 
-# OS
-.DS_Store
+# 系统文件
 Thumbs.db
+Desktop.ini
 
-# Logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+# 大文件数据（已导入云端）
+database/*.json
+database/*.jsonl
+miniprogram/*.json
+miniprogram/*.js
+!miniprogram/app.js
+miniprogram/data/
 
-# Build
-*.min.js
-*.min.css
+# 编译产物
+dist/
+build/
 
-# Temporary
-.tmp/
-temp/
-
-# API Keys (important!)
+# 环境变量
 .env
-*.key
-**/api-keys.json
+.env.local
 
-# Cloud Functions
-cloudfunctions/**/node_modules/
-
+# 调试文件
+debug.log

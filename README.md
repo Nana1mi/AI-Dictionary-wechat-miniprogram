@@ -1,222 +1,353 @@
-# Aictionary 微信小程序
+# AI智能词典 - 微信小程序
 
-基于WePY 2.x框架开发的AI智能词典小程序，集成OpenAI API，提供专业的英文单词查询和学习功能。
+<div align="center">
+  <h3>🌟 基于AI的智能英语词典小程序 🌟</h3>
+  <p>一个功能丰富、界面美观的英语学习工具</p>
+</div>
 
-## ✨ 功能特性
+---
 
-- 🔍 **智能搜索** - 支持模糊匹配，快速找到目标单词
-- 📖 **详细释义** - 提供发音、词形变化、多义项、例句和近义词对比
-- 🤖 **AI助手** - 集成OpenAI API，智能问答单词相关问题
-- ⭐ **收藏功能** - 收藏喜欢的单词，方便随时复习
-- 📝 **查询历史** - 自动记录查询历史，支持快速回顾
-- 📅 **每日一词** - 每天推荐新单词，持续学习
-- 📊 **学习统计** - 记录学习天数、查询数量和打卡记录
-- ☁️ **云端同步** - 微信登录后，数据云端存储，多设备同步
+## ✨ 项目简介
 
-## 🏗️ 技术栈
+**Aictionary** 是一款基于微信小程序开发的智能英语词典应用，集成了**25,315个英文单词**的详细释义，并支持AI智能问答功能。
 
-- **框架**: 原生微信小程序（无需任何框架）⚡
-- **样式**: WXSS
-- **数据库**: 微信云开发数据库
-- **AI**: OpenAI API (GPT-4o-mini)
-- **用户系统**: 微信授权登录
+### 核心特性
 
-> ✨ **重要提示**：本项目已从WePY转换为原生小程序开发，**无需npm依赖，无需编译**，打开即用！
+- 📚 **海量词库**：包含25,315个英文单词，涵盖常用词汇
+- 🔍 **实时搜索**：快速精准的单词检索功能
+- 🤖 **AI助手**：集成OpenAI GPT-4o-mini，提供智能问答
+- ⭐ **收藏功能**：收藏喜欢的单词，便于复习
+- 📝 **历史记录**：自动记录查询历史
+- 📅 **每日一词**：每天推荐一个新单词
+- 🎨 **精美UI**：现代化的渐变色设计
+- ☁️ **云开发**：基于微信云开发，无需自建服务器
+
+---
+
+## 🎯 功能展示
+
+### 1. 单词搜索
+- 实时搜索建议
+- 详细释义（中英文对照）
+- 词性标注
+- 例句展示
+
+### 2. AI智能问答
+- 自然语言提问
+- 词汇学习建议
+- 语法解释
+- 使用场景说明
+
+### 3. 个人中心
+- 收藏夹管理
+- 历史记录查看
+- 学习统计
+
+### 4. 每日一词
+- 每日推荐
+- 单词卡片
+- 学习打卡
+
+---
+
+## 🛠️ 技术栈
+
+### 前端
+- **框架**：微信小程序原生开发
+- **语言**：JavaScript (ES6+)
+- **样式**：WXSS（支持渐变、动画）
+- **布局**：Flexbox
+
+### 后端
+- **云开发**：腾讯云微信云开发
+- **数据库**：云数据库（NoSQL）
+- **云函数**：Node.js
+- **云存储**：静态资源托管
+
+### AI集成
+- **API**：OpenAI GPT-4o-mini
+- **调用方式**：云函数封装
+
+---
 
 ## 📦 项目结构
 
 ```
 aictionary-miniprogram/
-├── miniprogram/                  # 小程序代码
-│   ├── pages/                    # 页面
-│   │   ├── index/               # 搜索页 (.js/.wxml/.wxss/.json)
-│   │   ├── detail/              # 单词详情页
-│   │   ├── history/             # 查询历史页
-│   │   ├── favorites/           # 收藏夹页
-│   │   └── daily/               # 每日一词页
-│   ├── utils/                   # 工具函数
-│   │   ├── api.js              # OpenAI API封装
-│   │   ├── db.js               # 数据库操作
-│   │   └── util.js             # 通用工具
-│   ├── app.js                   # 应用逻辑
-│   ├── app.json                 # 全局配置
-│   ├── app.wxss                 # 全局样式
-│   └── assets/                  # 静态资源
-├── cloudfunctions/              # 云函数
-│   └── login/                   # 登录云函数
-├── database/                    # 数据库脚本
-│   ├── import-words.js         # 词库导入脚本
-│   └── README.md               # 数据库说明
-├── package.json                 # 项目信息（无依赖）
-└── project.config.json          # 小程序配置
+├── miniprogram/                 # 小程序主目录
+│   ├── pages/                   # 页面
+│   │   ├── index/              # 搜索页
+│   │   ├── detail/             # 详情页
+│   │   ├── history/            # 历史页
+│   │   ├── favorites/          # 收藏页
+│   │   ├── daily/              # 每日一词
+│   │   └── test/               # 测试页（数据导入）
+│   ├── utils/                  # 工具函数
+│   │   ├── db.js              # 数据库操作
+│   │   ├── api.js             # API封装
+│   │   └── util.js            # 通用工具
+│   ├── assets/                 # 静态资源
+│   │   └── icons/             # 图标
+│   ├── app.js                  # 应用入口
+│   ├── app.json                # 全局配置
+│   └── app.wxss                # 全局样式
+├── cloudfunctions/             # 云函数
+│   ├── login/                  # 登录
+│   └── importWords/            # 批量导入单词
+├── database/                   # 数据库脚本
+│   ├── prepare-test-data.js    # 生成测试数据
+│   ├── prepare-full-data.js    # 生成完整数据
+│   ├── generate-all-batches-single-file.js  # 生成批次数据
+│   └── README.md               # 数据库文档
+├── 完整运行与部署指南.md        # 部署指南
+├── 快速导入全部单词指南.md      # 数据导入指南
+└── README.md                   # 项目说明
 ```
+
+---
 
 ## 🚀 快速开始
 
-### 1. 环境准备
+### 前置要求
 
-- Node.js 12.x 或更高版本
-- 微信开发者工具
-- 微信小程序账号
-- 微信云开发环境
+- [微信开发者工具](https://developers.weixin.qq.com/miniprogram/dev/devtools/download.html)
+- 微信小程序账号（已开通云开发）
+- Node.js 14.x 或更高版本（用于数据导入脚本）
 
-### 2. ~~安装依赖~~（不需要！）⚡
+### 安装步骤
 
-**原生小程序无需安装任何依赖！**
+#### 1. 克隆项目
 
-跳过此步骤，直接进入下一步。
+```bash
+git clone https://github.com/Nana1mi/AI-Dictionary-wechat-miniprogram.git
+cd AI-Dictionary-wechat-miniprogram
+```
 
-### 3. 配置云开发环境
+#### 2. 在微信开发者工具中打开项目
 
-1. 在微信开发者工具中打开项目
-2. 点击"云开发"按钮，开通云开发服务
-3. 记录云开发环境ID
+1. 打开微信开发者工具
+2. 导入项目
+3. 选择 `aictionary-miniprogram` 目录
+4. 填写你的 AppID
 
-4. 修改 `miniprogram/app.js` 中的云开发环境ID：
+#### 3. 配置云开发
+
+1. 在微信开发者工具中点击"云开发"
+2. 创建云开发环境
+3. 复制环境ID
+4. 修改 `miniprogram/app.js`：
 
 ```javascript
 wx.cloud.init({
-  env: 'your-cloud-env-id', // 替换为你的环境ID
+  env: 'your-cloud-env-id', // 替换为你的云环境ID
   traceUser: true,
 });
 ```
 
-### 4. 配置小程序AppID
+#### 4. 部署云函数
 
-修改 `project.config.json` 中的 `appid`：
+1. 在云开发控制台，找到"云函数"
+2. 右键 `cloudfunctions/login` → 上传并部署
+3. 右键 `cloudfunctions/importWords` → 上传并部署
 
-```json
-{
-  "appid": "your-appid-here"
-}
-```
+#### 5. 导入词库数据
 
-### 5. 导入词库数据
+有两种方法：
 
-参考 `database/README.md` 中的说明导入词库。
+**方法A：小程序页面导入（推荐）**
 
-**快速导入**:
+1. 编译项目
+2. 打开测试页面 `pages/test/test`
+3. 点击"导入测试数据（100个单词）"测试
+4. 测试成功后，点击"导入全部单词（25,315个）"
+5. 等待1-2小时自动完成
+
+**方法B：云开发控制台导入**
+
 ```bash
+# 生成数据文件
 cd database
-node import-words.js
+node prepare-full-data.js
+
+# 在云开发控制台：
+# 数据库 → words 集合 → 导入 → 选择 all-words.json
 ```
 
-### 6. 部署云函数
+详细步骤参见：[快速导入全部单词指南.md](./快速导入全部单词指南.md)
 
-1. 在微信开发者工具中，右键 `cloudfunctions/login` 文件夹
-2. 选择"上传并部署：云端安装依赖"
+#### 6. 创建数据库集合
 
-### 7. 直接运行（无需编译）⚡
+在云开发控制台创建以下集合：
 
-**原生小程序无需编译！**
+- `words` - 单词库
+- `user_history` - 用户历史记录
+- `user_favorites` - 用户收藏
 
-在微信开发者工具中点击"编译"即可直接运行。
+#### 7. 配置OpenAI API（可选）
 
-## 🔑 OpenAI API 配置
-
-1. 在小程序"每日"页面底部找到"AI设置"
-2. 输入你的OpenAI API密钥
-3. 点击"保存设置"
-4. 系统会自动验证密钥有效性
-
-**获取API密钥**:
-- 访问 [OpenAI官网](https://platform.openai.com/api-keys)
-- 注册并创建API密钥
-
-## 📊 数据库设计
-
-### words 集合（单词库）
-```javascript
-{
-  "_id": "auto",
-  "word": "activate",
-  "pronunciation": "ak·tiv·eyt",
-  "concise_definition": "v. 激活, 启动, 使生效",
-  "forms": { /* 词形变化 */ },
-  "definitions": [ /* 详细释义 */ ],
-  "comparison": [ /* 近义词对比 */ ]
-}
-```
-
-### user_history 集合（查询历史）
-```javascript
-{
-  "_id": "auto",
-  "_openid": "用户openid",
-  "word": "activate",
-  "queried_at": "2025-10-25T10:00:00Z"
-}
-```
-
-### user_favorites 集合（收藏）
-```javascript
-{
-  "_id": "auto",
-  "_openid": "用户openid",
-  "word_id": "单词ID",
-  "word": "activate",
-  "created_at": "2025-10-25T10:00:00Z"
-}
-```
-
-## 🎨 界面预览
-
-- **搜索页**: 支持实时搜索建议，显示最近查询
-- **详情页**: 完整的单词信息展示，包含AI助手功能
-- **历史页**: 查询历史列表，支持快速跳转
-- **收藏页**: 收藏的单词列表，方便复习
-- **每日页**: 每日推荐单词，学习统计和打卡功能
-
-## 📝 开发指南
-
-### 添加新页面
-
-1. 在 `src/pages/` 下创建 `.wpy` 文件
-2. 在 `src/app.wpy` 的 `<config>` 中添加页面路径
-
-### 修改样式
-
-所有页面样式使用Less预处理器，支持变量、嵌套等特性。
-
-### 调用API
-
-使用 `src/utils/api.js` 和 `src/utils/db.js` 中封装的方法。
-
-## 🐛 常见问题
-
-### Q: 云开发初始化失败？
-A: 检查是否开通云开发服务，以及环境ID是否配置正确。
-
-### Q: 词库导入失败？
-A: 确认词库文件路径正确，检查云数据库权限设置。
-
-### Q: OpenAI API调用失败？
-A: 检查API密钥是否有效，网络是否畅通，是否有足够的配额。
-
-### Q: 小程序编译报错？
-A: 尝试清除缓存：`npm run clean && npm install && npm run dev`
-
-## 📄 开源协议
-
-MIT License
-
-## 🤝 贡献
-
-欢迎提交Issue和Pull Request！
-
-## 📮 联系方式
-
-如有问题或建议，请通过以下方式联系：
-- 提交Issue
-- 发送邮件
-
-## 🙏 致谢
-
-- 感谢 [WePY](https://wepyjs.github.io/wepy-docs/) 提供优秀的小程序框架
-- 感谢 OpenAI 提供强大的AI能力
-- 感谢原版 Aictionary 桌面应用提供的词库数据
+如需使用AI问答功能，在云函数中配置OpenAI API Key。
 
 ---
 
-**注意**: 本项目仅供学习交流使用，请遵守相关法律法规和服务条款。
+## 📖 使用文档
 
+详细文档请查看：
+
+- [完整运行与部署指南](./完整运行与部署指南.md) - 完整的部署流程
+- [快速导入全部单词指南](./快速导入全部单词指南.md) - 数据导入详细步骤
+- [数据导入完整指南](./数据导入完整指南.md) - 多种导入方法对比
+- [小程序页面导入方式指南](./小程序页面导入方式指南.md) - 页面导入详细教程
+- [数据库说明](./database/README.md) - 数据库结构和脚本说明
+
+---
+
+## 💡 核心功能说明
+
+### 单词数据结构
+
+```json
+{
+  "word": "abandon",
+  "pronunciation": "əˈbændən",
+  "concise_definition": "v. 抛弃, 遗弃, 放弃, 中止",
+  "forms": {
+    "past": "abandoned",
+    "present_participle": "abandoning"
+  },
+  "definitions": [
+    {
+      "pos": "verb",
+      "explanation_en": "To give up completely; to desert or leave behind",
+      "explanation_cn": "完全放弃；遗弃或抛在后面",
+      "example_en": "They had to abandon their home due to the flood.",
+      "example_cn": "由于洪水，他们不得不放弃他们的家。"
+    }
+  ]
+}
+```
+
+### 搜索功能
+
+- 支持模糊搜索
+- 实时搜索建议
+- 结果高亮显示
+
+### 数据同步
+
+- 基于 `_openid` 自动关联用户
+- 收藏和历史记录云端同步
+- 支持多设备访问
+
+---
+
+## 🎨 界面预览
+
+### 主要页面
+
+- **搜索页**：渐变色背景，简洁搜索框
+- **详情页**：单词卡片式展示，详细释义
+- **收藏页**：网格布局，单词卡片
+- **历史页**：时间轴展示，最近查询
+- **每日一词**：精美卡片，每日推荐
+
+### 设计特点
+
+- 🎨 现代化渐变色设计
+- 📱 响应式布局
+- ✨ 流畅动画效果
+- 🌈 友好的用户体验
+
+---
+
+## 🔧 开发说明
+
+### 本地开发
+
+```bash
+# 安装依赖（如果需要）
+npm install
+
+# 在微信开发者工具中打开项目并编译
+```
+
+### 数据库索引优化
+
+为提升查询性能，建议创建索引：
+
+```javascript
+// words 集合
+db.collection('words').createIndex({
+  keys: { word: 1 },
+  unique: true
+})
+
+// user_history 集合
+db.collection('user_history').createIndex({
+  keys: { _openid: 1, queried_at: -1 }
+})
+
+// user_favorites 集合
+db.collection('user_favorites').createIndex({
+  keys: { _openid: 1, word_id: 1 },
+  unique: true
+})
+```
+
+---
+
+## 📊 项目统计
+
+- **代码行数**：约5,000行
+- **单词数量**：25,315个
+- **页面数量**：6个主要页面
+- **云函数**：2个
+- **开发时间**：持续更新中
+
+---
+
+## 🤝 贡献指南
+
+欢迎贡献代码！请遵循以下步骤：
+
+1. Fork 本项目
+2. 创建特性分支 (`git checkout -b feature/AmazingFeature`)
+3. 提交更改 (`git commit -m 'Add some AmazingFeature'`)
+4. 推送到分支 (`git push origin feature/AmazingFeature`)
+5. 开启 Pull Request
+
+---
+
+## 📄 开源协议
+
+本项目采用 [MIT License](LICENSE) 开源协议。
+
+---
+
+## 👨‍💻 作者
+
+- **GitHub**: [@Nana1mi](https://github.com/Nana1mi)
+- **项目链接**: [AI-Dictionary-wechat-miniprogram](https://github.com/Nana1mi/AI-Dictionary-wechat-miniprogram)
+
+---
+
+## 🙏 致谢
+
+- 感谢微信小程序团队提供的云开发平台
+- 感谢OpenAI提供的AI能力支持
+- 感谢所有贡献者的支持
+
+---
+
+## 📮 联系方式
+
+如有问题或建议，欢迎：
+
+- 提交 [Issue](https://github.com/Nana1mi/AI-Dictionary-wechat-miniprogram/issues)
+- 发起 [Discussion](https://github.com/Nana1mi/AI-Dictionary-wechat-miniprogram/discussions)
+
+---
+
+<div align="center">
+  <p>⭐ 如果这个项目对你有帮助，请给个 Star 支持一下！⭐</p>
+  <p>Made with ❤️ by Nana1mi</p>
+</div>
