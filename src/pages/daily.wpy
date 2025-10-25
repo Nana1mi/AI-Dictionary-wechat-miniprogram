@@ -1,0 +1,546 @@
+<template>
+  <view class="daily-page">
+    <!-- 每日一词卡片 -->
+    <view class="daily-card">
+      <view class="card-header">
+        <text class="title">📅 每日一词</text>
+        <text class="date">{{ todayDate }}</text>
+      </view>
+
+      <view wx:if="{{ dailyWord }}" class="word-content">
+        <text class="word">{{ dailyWord.word }}</text>
+        <text wx:if="{{ dailyWord.pronunciation }}" class="pronunciation">
+          [ {{ dailyWord.pronunciation }} ]
+        </text>
+        <text class="definition">{{ dailyWord.concise_definition }}</text>
+
+        <view class="actions">
+          <button class="action-btn primary" bindtap="onViewDetail">查看详情</button>
+          <button class="action-btn" bindtap="onRefresh">换一个</button>
+        </view>
+      </view>
+
+      <view wx:else class="loading">
+        <text>加载中...</text>
+      </view>
+    </view>
+
+    <!-- 学习统计 -->
+    <view class="stats-section">
+      <view class="section-title">学习统计</view>
+      <view class="stats-grid">
+        <view class="stat-item">
+          <text class="stat-value">{{ stats.totalDays }}</text>
+          <text class="stat-label">学习天数</text>
+        </view>
+        <view class="stat-item">
+          <text class="stat-value">{{ stats.totalWords }}</text>
+          <text class="stat-label">查询单词</text>
+        </view>
+        <view class="stat-item">
+          <text class="stat-value">{{ stats.favorites }}</text>
+          <text class="stat-label">收藏数量</text>
+        </view>
+        <view class="stat-item">
+          <text class="stat-value">{{ stats.streak }}</text>
+          <text class="stat-label">连续天数</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 打卡记录 -->
+    <view class="checkin-section">
+      <view class="section-title">打卡记录</view>
+      <view class="checkin-calendar">
+        <view
+          wx:for="{{ checkinDays }}"
+          wx:key="index"
+          class="day-item {{ item.checked ? 'checked' : '' }}"
+        >
+          <text class="day-number">{{ item.day }}</text>
+        </view>
+      </view>
+      <button class="checkin-btn" bindtap="onCheckin" disabled="{{ hasCheckedToday }}">
+        {{ hasCheckedToday ? '今日已打卡' : '立即打卡' }}
+      </button>
+    </view>
+
+    <!-- 设置API密钥 -->
+    <view class="settings-section">
+      <view class="section-title">AI设置</view>
+      <view class="setting-item">
+        <text class="setting-label">OpenAI API密钥</text>
+        <input
+          class="api-input"
+          type="text"
+          placeholder="请输入API密钥"
+          value="{{ apiKey }}"
+          bindinput="onApiKeyInput"
+        />
+      </view>
+      <button class="save-btn" bindtap="onSaveApiKey">保存设置</button>
+    </view>
+  </view>
+</template>
+
+<script>
+import wepy from '@wepy/core';
+import { getRandomWord, getHistory, getFavorites } from '../utils/db';
+import { setApiKey, getApiKey, testApiKey } from '../utils/api';
+import { formatTime } from '../utils/util';
+
+wepy.page({
+  data: {
+    todayDate: '',
+    dailyWord: null,
+    stats: {
+      totalDays: 0,
+      totalWords: 0,
+      favorites: 0,
+      streak: 0
+    },
+    checkinDays: [],
+    hasCheckedToday: false,
+    apiKey: ''
+  },
+
+  onLoad() {
+    this.todayDate = formatTime(new Date(), 'YYYY年MM月DD日');
+    this.loadDailyWord();
+    this.loadStats();
+    this.loadCheckinData();
+    this.apiKey = getApiKey();
+  },
+
+  onShow() {
+    this.loadStats();
+  },
+
+  methods: {
+    // 加载每日一词
+    async loadDailyWord() {
+      try {
+        // 检查是否已有今日单词
+        const today = formatTime(new Date(), 'YYYY-MM-DD');
+        const cachedWord = wx.getStorageSync('daily_word_' + today);
+        
+        if (cachedWord) {
+          this.dailyWord = cachedWord;
+        } else {
+          const word = await getRandomWord();
+          if (word) {
+            this.dailyWord = word;
+            wx.setStorageSync('daily_word_' + today, word);
+          }
+        }
+      } catch (err) {
+        console.error('加载每日一词失败:', err);
+        wx.showToast({
+          title: '加载失败',
+          icon: 'none'
+        });
+      }
+    },
+
+    // 刷新每日一词
+    async onRefresh() {
+      try {
+        wx.showLoading({ title: '加载中...' });
+        const word = await getRandomWord();
+        if (word) {
+          this.dailyWord = word;
+          const today = formatTime(new Date(), 'YYYY-MM-DD');
+          wx.setStorageSync('daily_word_' + today, word);
+        }
+        wx.hideLoading();
+      } catch (err) {
+        console.error('刷新失败:', err);
+        wx.hideLoading();
+        wx.showToast({
+          title: '刷新失败',
+          icon: 'none'
+        });
+      }
+    },
+
+    // 查看详情
+    onViewDetail() {
+      if (this.dailyWord) {
+        wx.navigateTo({
+          url: `/pages/detail?word=${this.dailyWord.word}`
+        });
+      }
+    },
+
+    // 加载统计数据
+    async loadStats() {
+      try {
+        const app = getApp();
+        
+        // 查询单词数
+        const history = await getHistory(app.globalData.openid, 1000);
+        const totalWords = history.length;
+        
+        // 收藏数
+        const favorites = await getFavorites(1000);
+        const favoritesCount = favorites.length;
+        
+        // 学习天数
+        const studyDays = this.calculateStudyDays(history);
+        
+        // 连续天数
+        const streak = this.calculateStreak(history);
+        
+        this.stats = {
+          totalDays: studyDays,
+          totalWords: totalWords,
+          favorites: favoritesCount,
+          streak: streak
+        };
+      } catch (err) {
+        console.error('加载统计失败:', err);
+      }
+    },
+
+    // 计算学习天数
+    calculateStudyDays(history) {
+      if (!history || history.length === 0) return 0;
+      
+      const days = new Set();
+      history.forEach(item => {
+        const date = formatTime(new Date(item.queried_at), 'YYYY-MM-DD');
+        days.add(date);
+      });
+      
+      return days.size;
+    },
+
+    // 计算连续天数
+    calculateStreak(history) {
+      if (!history || history.length === 0) return 0;
+      
+      const days = new Set();
+      history.forEach(item => {
+        const date = formatTime(new Date(item.queried_at), 'YYYY-MM-DD');
+        days.add(date);
+      });
+      
+      const sortedDays = Array.from(days).sort().reverse();
+      let streak = 0;
+      const today = formatTime(new Date(), 'YYYY-MM-DD');
+      
+      for (let i = 0; i < sortedDays.length; i++) {
+        const expectedDate = new Date();
+        expectedDate.setDate(expectedDate.getDate() - i);
+        const expected = formatTime(expectedDate, 'YYYY-MM-DD');
+        
+        if (sortedDays[i] === expected) {
+          streak++;
+        } else {
+          break;
+        }
+      }
+      
+      return streak;
+    },
+
+    // 加载打卡数据
+    loadCheckinData() {
+      const checkins = wx.getStorageSync('checkin_records') || [];
+      const today = formatTime(new Date(), 'YYYY-MM-DD');
+      this.hasCheckedToday = checkins.includes(today);
+      
+      // 生成最近30天的日历
+      const days = [];
+      for (let i = 29; i >= 0; i--) {
+        const date = new Date();
+        date.setDate(date.getDate() - i);
+        const dateStr = formatTime(date, 'YYYY-MM-DD');
+        days.push({
+          day: date.getDate(),
+          checked: checkins.includes(dateStr)
+        });
+      }
+      this.checkinDays = days;
+    },
+
+    // 打卡
+    onCheckin() {
+      if (this.hasCheckedToday) {
+        wx.showToast({
+          title: '今日已打卡',
+          icon: 'none'
+        });
+        return;
+      }
+      
+      const checkins = wx.getStorageSync('checkin_records') || [];
+      const today = formatTime(new Date(), 'YYYY-MM-DD');
+      checkins.push(today);
+      wx.setStorageSync('checkin_records', checkins);
+      
+      this.hasCheckedToday = true;
+      this.loadCheckinData();
+      
+      wx.showToast({
+        title: '打卡成功！',
+        icon: 'success'
+      });
+    },
+
+    // API密钥输入
+    onApiKeyInput(e) {
+      this.apiKey = e.detail.value;
+    },
+
+    // 保存API密钥
+    async onSaveApiKey() {
+      const key = this.apiKey.trim();
+      
+      if (!key) {
+        wx.showToast({
+          title: '请输入API密钥',
+          icon: 'none'
+        });
+        return;
+      }
+      
+      try {
+        wx.showLoading({ title: '验证中...' });
+        
+        // 测试API密钥
+        const isValid = await testApiKey(key);
+        
+        if (isValid) {
+          setApiKey(key);
+          const app = getApp();
+          app.globalData.apiKey = key;
+          
+          wx.hideLoading();
+          wx.showToast({
+            title: '保存成功',
+            icon: 'success'
+          });
+        } else {
+          wx.hideLoading();
+          wx.showToast({
+            title: 'API密钥无效',
+            icon: 'none'
+          });
+        }
+      } catch (err) {
+        console.error('保存失败:', err);
+        wx.hideLoading();
+        wx.showToast({
+          title: '保存失败',
+          icon: 'none'
+        });
+      }
+    }
+  }
+});
+</script>
+
+<style lang="less">
+.daily-page {
+  min-height: 100vh;
+  background-color: #f8f8f8;
+  padding: 20rpx;
+}
+
+.daily-card {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 24rpx;
+  padding: 40rpx;
+  margin-bottom: 20rpx;
+  color: #fff;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 40rpx;
+}
+
+.title {
+  font-size: 36rpx;
+  font-weight: 600;
+}
+
+.date {
+  font-size: 24rpx;
+  opacity: 0.9;
+}
+
+.word-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.word {
+  font-size: 56rpx;
+  font-weight: 700;
+  margin-bottom: 16rpx;
+}
+
+.pronunciation {
+  font-size: 28rpx;
+  opacity: 0.9;
+  margin-bottom: 24rpx;
+}
+
+.definition {
+  font-size: 30rpx;
+  line-height: 1.6;
+  opacity: 0.95;
+  margin-bottom: 40rpx;
+}
+
+.actions {
+  display: flex;
+  gap: 20rpx;
+  width: 100%;
+}
+
+.action-btn {
+  flex: 1;
+  background-color: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  border: 1rpx solid rgba(255, 255, 255, 0.3);
+  border-radius: 40rpx;
+  font-size: 28rpx;
+  padding: 20rpx;
+}
+
+.action-btn.primary {
+  background-color: rgba(255, 255, 255, 0.9);
+  color: #667eea;
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: 60rpx 0;
+  opacity: 0.8;
+}
+
+.stats-section,
+.checkin-section,
+.settings-section {
+  background-color: #fff;
+  border-radius: 16rpx;
+  padding: 30rpx;
+  margin-bottom: 20rpx;
+}
+
+.section-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 24rpx;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20rpx;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 30rpx;
+  background-color: #f5f5f5;
+  border-radius: 12rpx;
+}
+
+.stat-value {
+  font-size: 48rpx;
+  font-weight: 700;
+  color: #4D926F;
+  margin-bottom: 12rpx;
+}
+
+.stat-label {
+  font-size: 24rpx;
+  color: #666;
+}
+
+.checkin-calendar {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 10rpx;
+  margin-bottom: 30rpx;
+}
+
+.day-item {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #f5f5f5;
+  border-radius: 8rpx;
+  font-size: 20rpx;
+  color: #999;
+}
+
+.day-item.checked {
+  background-color: #4D926F;
+  color: #fff;
+}
+
+.checkin-btn {
+  width: 100%;
+  background-color: #4D926F;
+  color: #fff;
+  border: none;
+  border-radius: 40rpx;
+  font-size: 28rpx;
+  padding: 24rpx;
+}
+
+.checkin-btn[disabled] {
+  background-color: #ccc;
+}
+
+.setting-item {
+  margin-bottom: 20rpx;
+}
+
+.setting-label {
+  display: block;
+  font-size: 28rpx;
+  color: #666;
+  margin-bottom: 12rpx;
+}
+
+.api-input {
+  width: 100%;
+  padding: 20rpx;
+  border: 1rpx solid #ddd;
+  border-radius: 8rpx;
+  font-size: 26rpx;
+  box-sizing: border-box;
+}
+
+.save-btn {
+  width: 100%;
+  background-color: #4D926F;
+  color: #fff;
+  border: none;
+  border-radius: 40rpx;
+  font-size: 28rpx;
+  padding: 24rpx;
+}
+</style>
+
+<config>
+{
+  "navigationBarTitleText": "每日一词"
+}
+</config>
+

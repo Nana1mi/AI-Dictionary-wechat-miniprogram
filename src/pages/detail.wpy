@@ -1,0 +1,603 @@
+<template>
+  <view class="detail-page">
+    <view wx:if="{{ loading }}" class="loading">
+      <text>加载中...</text>
+    </view>
+
+    <view wx:elif="{{ wordDetail }}" class="content">
+      <!-- 单词头部 -->
+      <view class="word-header">
+        <view class="word-title">
+          <text class="word">{{ wordDetail.word }}</text>
+          <icon
+            class="favorite-icon"
+            type="{{ isFavorite ? 'success' : 'success_no_circle' }}"
+            size="28"
+            color="{{ isFavorite ? '#FFB800' : '#ccc' }}"
+            bindtap="onToggleFavorite"
+          />
+        </view>
+        <text wx:if="{{ wordDetail.pronunciation }}" class="pronunciation">
+          [ {{ wordDetail.pronunciation }} ]
+        </text>
+        <text class="concise-def">{{ wordDetail.concise_definition }}</text>
+      </view>
+
+      <!-- 词形变化 -->
+      <view wx:if="{{ wordDetail.forms }}" class="section forms-section">
+        <view class="section-title">词形变化</view>
+        <view class="forms">
+          <view wx:for="{{ formsArray }}" wx:key="key" class="form-item">
+            <text class="form-label">{{ item.label }}:</text>
+            <text class="form-value">{{ item.value }}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 详细释义 -->
+      <view wx:if="{{ wordDetail.definitions }}" class="section">
+        <view class="section-title">详细释义</view>
+        <view wx:for="{{ wordDetail.definitions }}" wx:key="index" class="definition-item">
+          <view class="pos-tag">{{ item.pos }}</view>
+          <view class="explanation">
+            <text class="label">英文:</text>
+            <text class="text">{{ item.explanation_en }}</text>
+          </view>
+          <view class="explanation">
+            <text class="label">中文:</text>
+            <text class="text">{{ item.explanation_cn }}</text>
+          </view>
+          <view class="example">
+            <text class="label">例句:</text>
+            <view class="example-text">
+              <text class="en">{{ item.example_en }}</text>
+              <text class="cn">{{ item.example_cn }}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 近义词对比 -->
+      <view wx:if="{{ wordDetail.comparison }}" class="section">
+        <view class="section-title">近义词对比</view>
+        <view wx:for="{{ wordDetail.comparison }}" wx:key="index" class="comparison-item">
+          <view class="compare-word">vs. {{ item.word_to_compare }}</view>
+          <text class="compare-analysis">{{ item.analysis }}</text>
+        </view>
+      </view>
+
+      <!-- AI助手按钮 -->
+      <view class="ai-section">
+        <button class="ai-btn" bindtap="onAskAI">
+          <text>🤖 AI智能助手</text>
+        </button>
+      </view>
+    </view>
+
+    <view wx:else class="error">
+      <text>未找到该单词</text>
+    </view>
+
+    <!-- AI对话弹窗 -->
+    <view wx:if="{{ showAIDialog }}" class="ai-dialog-mask" bindtap="onCloseAI">
+      <view class="ai-dialog" catchtap="stopPropagation">
+        <view class="dialog-header">
+          <text class="dialog-title">AI助手</text>
+          <icon type="clear" size="20" bindtap="onCloseAI" />
+        </view>
+        <view class="dialog-content">
+          <input
+            class="ai-input"
+            placeholder="问问AI关于这个单词的问题..."
+            value="{{ aiQuestion }}"
+            bindinput="onAIInput"
+          />
+          <button class="ask-btn" bindtap="onSubmitAI" disabled="{{ !aiQuestion }}">
+            提问
+          </button>
+          <view wx:if="{{ aiAnswer }}" class="ai-answer">
+            <text class="answer-label">AI回答:</text>
+            <text class="answer-text">{{ aiAnswer }}</text>
+          </view>
+          <view wx:if="{{ aiLoading }}" class="ai-loading">
+            <text>AI思考中...</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script>
+import wepy from '@wepy/core';
+import { getWordDetail, addFavorite, removeFavorite, checkFavorite } from '../utils/db';
+import { askAI, getApiKey } from '../utils/api';
+
+wepy.page({
+  data: {
+    word: '',
+    wordDetail: null,
+    loading: true,
+    isFavorite: false,
+    formsArray: [],
+    showAIDialog: false,
+    aiQuestion: '',
+    aiAnswer: '',
+    aiLoading: false
+  },
+
+  onLoad(options) {
+    if (options.word) {
+      this.word = options.word;
+      this.loadWordDetail();
+    }
+  },
+
+  onShow() {
+    if (this.word) {
+      this.checkFavoriteStatus();
+    }
+  },
+
+  methods: {
+    // 加载单词详情
+    async loadWordDetail() {
+      try {
+        wx.showLoading({ title: '加载中...' });
+        const detail = await getWordDetail(this.word);
+        
+        if (detail) {
+          this.wordDetail = detail;
+          this.parseWordForms(detail.forms);
+          await this.checkFavoriteStatus();
+        }
+        
+        this.loading = false;
+        wx.hideLoading();
+      } catch (err) {
+        console.error('加载详情失败:', err);
+        this.loading = false;
+        wx.hideLoading();
+        wx.showToast({
+          title: '加载失败',
+          icon: 'none'
+        });
+      }
+    },
+
+    // 解析词形变化
+    parseWordForms(forms) {
+      if (!forms) return;
+      
+      const labels = {
+        'plural': '复数',
+        'third_person_singular': '第三人称单数',
+        'past_tense': '过去式',
+        'past_participle': '过去分词',
+        'present_participle': '现在分词',
+        'comparative': '比较级',
+        'superlative': '最高级'
+      };
+
+      const arr = [];
+      for (const key in forms) {
+        if (forms[key]) {
+          arr.push({
+            key: key,
+            label: labels[key] || key,
+            value: forms[key]
+          });
+        }
+      }
+      this.formsArray = arr;
+    },
+
+    // 检查收藏状态
+    async checkFavoriteStatus() {
+      if (!this.wordDetail) return;
+      
+      try {
+        const isFav = await checkFavorite(this.wordDetail._id);
+        this.isFavorite = isFav;
+      } catch (err) {
+        console.error('检查收藏状态失败:', err);
+      }
+    },
+
+    // 切换收藏
+    async onToggleFavorite() {
+      if (!this.wordDetail) return;
+
+      try {
+        if (this.isFavorite) {
+          await removeFavorite(this.wordDetail._id);
+          this.isFavorite = false;
+          wx.showToast({
+            title: '已取消收藏',
+            icon: 'success'
+          });
+        } else {
+          await addFavorite(this.wordDetail._id, this.wordDetail.word);
+          this.isFavorite = true;
+          wx.showToast({
+            title: '已收藏',
+            icon: 'success'
+          });
+        }
+      } catch (err) {
+        console.error('操作失败:', err);
+        wx.showToast({
+          title: '操作失败',
+          icon: 'none'
+        });
+      }
+    },
+
+    // 打开AI对话
+    onAskAI() {
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        wx.showModal({
+          title: '提示',
+          content: '请先在设置中配置OpenAI API密钥',
+          showCancel: false
+        });
+        return;
+      }
+      
+      this.showAIDialog = true;
+      this.aiQuestion = '';
+      this.aiAnswer = '';
+    },
+
+    // 关闭AI对话
+    onCloseAI() {
+      this.showAIDialog = false;
+    },
+
+    // 阻止冒泡
+    stopPropagation() {},
+
+    // AI输入
+    onAIInput(e) {
+      this.aiQuestion = e.detail.value;
+    },
+
+    // 提交AI问题
+    async onSubmitAI() {
+      if (!this.aiQuestion.trim()) return;
+
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        wx.showToast({
+          title: '请先设置API密钥',
+          icon: 'none'
+        });
+        return;
+      }
+
+      try {
+        this.aiLoading = true;
+        this.aiAnswer = '';
+
+        // 构建上下文
+        const context = `单词: ${this.wordDetail.word}\n释义: ${this.wordDetail.concise_definition}`;
+        
+        const result = await askAI(this.aiQuestion, apiKey, context);
+        this.aiAnswer = result.answer;
+        this.aiLoading = false;
+      } catch (err) {
+        console.error('AI查询失败:', err);
+        this.aiLoading = false;
+        wx.showToast({
+          title: 'AI查询失败',
+          icon: 'none'
+        });
+      }
+    }
+  }
+});
+</script>
+
+<style lang="less">
+.detail-page {
+  min-height: 100vh;
+  background-color: #f8f8f8;
+  padding-bottom: 40rpx;
+}
+
+.loading, .error {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  font-size: 28rpx;
+  color: #999;
+}
+
+.content {
+  padding: 20rpx;
+}
+
+.word-header {
+  background-color: #fff;
+  border-radius: 16rpx;
+  padding: 40rpx;
+  margin-bottom: 20rpx;
+}
+
+.word-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16rpx;
+}
+
+.word {
+  font-size: 48rpx;
+  font-weight: 700;
+  color: #333;
+}
+
+.favorite-icon {
+  margin-left: 20rpx;
+}
+
+.pronunciation {
+  display: block;
+  font-size: 28rpx;
+  color: #4D926F;
+  margin-bottom: 16rpx;
+}
+
+.concise-def {
+  display: block;
+  font-size: 30rpx;
+  color: #666;
+}
+
+.section {
+  background-color: #fff;
+  border-radius: 16rpx;
+  padding: 30rpx;
+  margin-bottom: 20rpx;
+}
+
+.section-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 20rpx;
+  padding-bottom: 12rpx;
+  border-bottom: 2rpx solid #f0f0f0;
+}
+
+.forms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20rpx;
+}
+
+.form-item {
+  background-color: #f5f5f5;
+  padding: 16rpx 24rpx;
+  border-radius: 8rpx;
+  font-size: 26rpx;
+}
+
+.form-label {
+  color: #666;
+  margin-right: 8rpx;
+}
+
+.form-value {
+  color: #333;
+  font-weight: 500;
+}
+
+.definition-item {
+  margin-bottom: 32rpx;
+  padding-bottom: 32rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.definition-item:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.pos-tag {
+  display: inline-block;
+  background-color: #4D926F;
+  color: #fff;
+  padding: 8rpx 20rpx;
+  border-radius: 6rpx;
+  font-size: 24rpx;
+  margin-bottom: 16rpx;
+}
+
+.explanation {
+  margin-bottom: 16rpx;
+}
+
+.label {
+  display: inline-block;
+  font-size: 26rpx;
+  color: #999;
+  width: 80rpx;
+}
+
+.text {
+  font-size: 28rpx;
+  color: #333;
+  line-height: 1.6;
+}
+
+.example {
+  background-color: #f5f5f5;
+  padding: 20rpx;
+  border-radius: 8rpx;
+  margin-top: 12rpx;
+}
+
+.example-text {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.en {
+  display: block;
+  font-size: 26rpx;
+  color: #333;
+  line-height: 1.6;
+}
+
+.cn {
+  display: block;
+  font-size: 26rpx;
+  color: #666;
+  line-height: 1.6;
+}
+
+.comparison-item {
+  margin-bottom: 24rpx;
+  padding: 24rpx;
+  background-color: #f9f9f9;
+  border-radius: 12rpx;
+}
+
+.comparison-item:last-child {
+  margin-bottom: 0;
+}
+
+.compare-word {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #4D926F;
+  margin-bottom: 12rpx;
+}
+
+.compare-analysis {
+  display: block;
+  font-size: 26rpx;
+  color: #666;
+  line-height: 1.8;
+}
+
+.ai-section {
+  padding: 20rpx;
+}
+
+.ai-btn {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  border-radius: 12rpx;
+  border: none;
+  font-size: 30rpx;
+  padding: 24rpx;
+}
+
+.ai-dialog-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.ai-dialog {
+  width: 90%;
+  max-height: 70vh;
+  background-color: #fff;
+  border-radius: 16rpx;
+  overflow: hidden;
+}
+
+.dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 30rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.dialog-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+.dialog-content {
+  padding: 30rpx;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.ai-input {
+  width: 100%;
+  padding: 20rpx;
+  border: 1rpx solid #ddd;
+  border-radius: 8rpx;
+  font-size: 28rpx;
+  margin-bottom: 20rpx;
+}
+
+.ask-btn {
+  width: 100%;
+  background-color: #4D926F;
+  color: #fff;
+  border: none;
+  border-radius: 8rpx;
+  font-size: 28rpx;
+  padding: 20rpx;
+}
+
+.ask-btn[disabled] {
+  background-color: #ccc;
+}
+
+.ai-answer {
+  margin-top: 30rpx;
+  padding: 24rpx;
+  background-color: #f5f5f5;
+  border-radius: 12rpx;
+}
+
+.answer-label {
+  display: block;
+  font-size: 26rpx;
+  color: #999;
+  margin-bottom: 12rpx;
+}
+
+.answer-text {
+  display: block;
+  font-size: 28rpx;
+  color: #333;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+.ai-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40rpx;
+  font-size: 26rpx;
+  color: #999;
+}
+</style>
+
+<config>
+{
+  "navigationBarTitleText": "单词详情"
+}
+</config>
+

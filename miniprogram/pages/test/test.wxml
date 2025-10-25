@@ -1,0 +1,96 @@
+<!--pages/test/test.wxml-->
+<view class="test-page">
+  <view class="header">
+    <text class="title">📦 词库导入工具</text>
+    <text class="subtitle">用于导入单词数据到云数据库</text>
+  </view>
+
+  <!-- 状态显示 -->
+  <view class="status-card">
+    <view class="status-item">
+      <text class="label">状态:</text>
+      <text class="value">{{importing ? '导入中...' : '就绪'}}</text>
+    </view>
+    <view wx:if="{{progress}}" class="status-item">
+      <text class="label">进度:</text>
+      <text class="value">{{progress}}</text>
+    </view>
+    <view wx:if="{{result}}" class="status-item">
+      <text class="label">结果:</text>
+      <text class="value result">{{result}}</text>
+    </view>
+  </view>
+
+  <!-- 操作按钮 -->
+  <view class="actions">
+    <view class="section-title">📥 导入操作</view>
+    
+    <button 
+      class="action-btn primary" 
+      bindtap="importTestWords"
+      disabled="{{importing}}"
+    >
+      导入测试数据（100个单词）
+    </button>
+    
+    <button 
+      class="action-btn success" 
+      bindtap="importAllWords"
+      disabled="{{importing}}"
+    >
+      🚀 导入全部单词（25,315个 / 507批次）
+    </button>
+
+    <view class="section-title">🔍 测试验证</view>
+    
+    <button 
+      class="action-btn" 
+      bindtap="checkProgress"
+      disabled="{{importing}}"
+    >
+      查看导入进度
+    </button>
+    
+    <button 
+      class="action-btn" 
+      bindtap="testSearch"
+      disabled="{{importing}}"
+    >
+      测试搜索功能
+    </button>
+
+    <view class="section-title">🏠 导航</view>
+    
+    <button 
+      class="action-btn" 
+      bindtap="goHome"
+    >
+      返回首页
+    </button>
+  </view>
+
+  <!-- 使用说明 -->
+  <view class="tips">
+    <view class="tip-title">📝 使用步骤</view>
+    <view class="tip-item">1. 确保已部署 importWords 云函数</view>
+    <view class="tip-item">2. 点击"导入测试数据"快速测试（100个单词）</view>
+    <view class="tip-item">3. 测试成功后，点击"导入全部单词"</view>
+    <view class="tip-item">4. 等待30-60分钟完成全部导入</view>
+    <view class="tip-item">5. 点击"测试搜索功能"验证</view>
+    <view class="tip-item">6. 返回首页开始使用完整词典</view>
+  </view>
+
+  <!-- 注意事项 -->
+  <view class="notice">
+    <view class="notice-title">⚠️ 注意事项</view>
+    <text class="notice-text">
+      • 首次使用请先导入测试数据（100个单词）\n
+      • 测试成功后再导入全部单词（25,315个）\n
+      • 全部导入需要30-60分钟，过程中请勿关闭页面\n
+      • 导入分26个批次自动完成\n
+      • 可以在控制台查看详细进度\n
+      • 如果失败，请检查云函数是否已部署
+    </text>
+  </view>
+</view>
+

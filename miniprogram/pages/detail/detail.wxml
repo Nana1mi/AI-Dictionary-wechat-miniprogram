@@ -1,0 +1,109 @@
+<!--pages/detail/detail.wxml-->
+<view class="detail-page">
+  <view wx:if="{{loading}}" class="loading">
+    <text>加载中...</text>
+  </view>
+
+  <view wx:elif="{{wordDetail}}" class="content">
+    <!-- 单词头部 -->
+    <view class="word-header">
+      <view class="word-title">
+        <text class="word">{{wordDetail.word}}</text>
+        <icon
+          class="favorite-icon"
+          type="{{isFavorite ? 'success' : 'success_no_circle'}}"
+          size="28"
+          color="{{isFavorite ? '#FFB800' : '#ccc'}}"
+          bindtap="onToggleFavorite"
+        />
+      </view>
+      <text wx:if="{{wordDetail.pronunciation}}" class="pronunciation">
+        [ {{wordDetail.pronunciation}} ]
+      </text>
+      <text class="concise-def">{{wordDetail.concise_definition}}</text>
+    </view>
+
+    <!-- 词形变化 -->
+    <view wx:if="{{wordDetail.forms}}" class="section forms-section">
+      <view class="section-title">词形变化</view>
+      <view class="forms">
+        <view wx:for="{{formsArray}}" wx:key="key" class="form-item">
+          <text class="form-label">{{item.label}}:</text>
+          <text class="form-value">{{item.value}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 详细释义 -->
+    <view wx:if="{{wordDetail.definitions}}" class="section">
+      <view class="section-title">详细释义</view>
+      <view wx:for="{{wordDetail.definitions}}" wx:key="index" class="definition-item">
+        <view class="pos-tag">{{item.pos}}</view>
+        <view class="explanation">
+          <text class="label">英文:</text>
+          <text class="text">{{item.explanation_en}}</text>
+        </view>
+        <view class="explanation">
+          <text class="label">中文:</text>
+          <text class="text">{{item.explanation_cn}}</text>
+        </view>
+        <view class="example">
+          <text class="label">例句:</text>
+          <view class="example-text">
+            <text class="en">{{item.example_en}}</text>
+            <text class="cn">{{item.example_cn}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 近义词对比 -->
+    <view wx:if="{{wordDetail.comparison}}" class="section">
+      <view class="section-title">近义词对比</view>
+      <view wx:for="{{wordDetail.comparison}}" wx:key="index" class="comparison-item">
+        <view class="compare-word">vs. {{item.word_to_compare}}</view>
+        <text class="compare-analysis">{{item.analysis}}</text>
+      </view>
+    </view>
+
+    <!-- AI助手按钮 -->
+    <view class="ai-section">
+      <button class="ai-btn" bindtap="onAskAI">
+        <text>🤖 AI智能助手</text>
+      </button>
+    </view>
+  </view>
+
+  <view wx:else class="error">
+    <text>未找到该单词</text>
+  </view>
+
+  <!-- AI对话弹窗 -->
+  <view wx:if="{{showAIDialog}}" class="ai-dialog-mask" bindtap="onCloseAI">
+    <view class="ai-dialog" catchtap="stopPropagation">
+      <view class="dialog-header">
+        <text class="dialog-title">AI助手</text>
+        <icon type="clear" size="20" bindtap="onCloseAI" />
+      </view>
+      <view class="dialog-content">
+        <input
+          class="ai-input"
+          placeholder="问问AI关于这个单词的问题..."
+          value="{{aiQuestion}}"
+          bindinput="onAIInput"
+        />
+        <button class="ask-btn" bindtap="onSubmitAI" disabled="{{!aiQuestion}}">
+          提问
+        </button>
+        <view wx:if="{{aiAnswer}}" class="ai-answer">
+          <text class="answer-label">AI回答:</text>
+          <text class="answer-text">{{aiAnswer}}</text>
+        </view>
+        <view wx:if="{{aiLoading}}" class="ai-loading">
+          <text>AI思考中...</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>
+

@@ -1,0 +1,47 @@
+<!--pages/favorites/favorites.wxml-->
+<view class="favorites-page">
+  <!-- 未登录提示 -->
+  <view wx:if="{{!isLogin}}" class="login-prompt">
+    <image class="prompt-icon" src="/assets/login.png" mode="aspectFit" />
+    <text class="prompt-text">登录后即可使用收藏功能</text>
+    <button class="login-btn" bindtap="onLogin">微信授权登录</button>
+  </view>
+
+  <!-- 收藏列表 -->
+  <view wx:elif="{{favoritesList.length > 0}}" class="content">
+    <view class="action-bar">
+      <text class="count">共 {{favoritesList.length}} 个收藏</text>
+    </view>
+
+    <view class="favorites-list">
+      <view
+        wx:for="{{favoritesList}}"
+        wx:key="_id"
+        class="favorite-item"
+        bindtap="onSelectWord"
+        data-word="{{item.word}}"
+      >
+        <view class="item-content">
+          <text class="word">{{item.wordDetail.word}}</text>
+          <text class="definition">{{item.wordDetail.concise_definition}}</text>
+        </view>
+        <icon
+          class="remove-icon"
+          type="clear"
+          size="20"
+          color="#ff4d4f"
+          catchtap="onRemoveFavorite"
+          data-id="{{item.word_id}}"
+        />
+      </view>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view wx:else class="empty">
+    <image class="empty-icon" src="/assets/empty.png" mode="aspectFit" />
+    <text class="empty-text">暂无收藏</text>
+    <text class="empty-hint">收藏喜欢的单词，方便随时复习</text>
+  </view>
+</view>
+

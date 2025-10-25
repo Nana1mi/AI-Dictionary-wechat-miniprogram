@@ -1,0 +1,20 @@
+{
+  "name": "aictionary-miniprogram",
+  "version": "1.0.0",
+  "description": "AI智能词典微信小程序（原生开发）",
+  "main": "miniprogram/app.js",
+  "scripts": {
+    "test": "echo \"无需编译，直接用微信开发者工具打开项目即可\""
+  },
+  "keywords": [
+    "miniprogram",
+    "dictionary",
+    "ai",
+    "native"
+  ],
+  "author": "Aictionary",
+  "license": "MIT",
+  "dependencies": {
+    "wx-server-sdk": "^3.0.1"
+  }
+}
